@@ -1,0 +1,3041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tubbocard Showdown</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Exo+2:wght@300;400;700&display=swap');
+
+        :root {
+            --bg-deep: #020a18;
+            --bg-mid: #071828;
+            --bg-panel: rgba(5, 18, 35, 0.92);
+            --accent-red: #ff2244;
+            --accent-blue: #1e90ff;
+            --accent-gold: #f5c518;
+            --accent-teal: #00d4cc;
+            --text-main: #cdd9e8;
+            --text-dim: #5a7a99;
+            --border: rgba(30, 144, 255, 0.2);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Exo 2', sans-serif;
+            background: linear-gradient(160deg, #0a1628 0%, #061020 40%, #030b1a 70%, #071828 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 220px 1fr 220px;
+            user-select: none;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30,90,180,0.08) 0%, transparent 70%),
+                        radial-gradient(ellipse 60% 40% at 20% 100%, rgba(0,212,204,0.04) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── LEFT PANEL ── */
+        #left-panel {
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 14px;
+            z-index: 10;
+            backdrop-filter: blur(6px);
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .panel-title {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 4px;
+            font-size: 1.1rem;
+            color: var(--accent-blue);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin: 0 0 12px 0;
+        }
+
+        #log-feed {
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: #1e4060 transparent;
+        }
+        #log-feed::-webkit-scrollbar { width: 4px; }
+        #log-feed::-webkit-scrollbar-thumb { background: #1e4060; border-radius: 2px; }
+
+        .log-entry {
+            padding: 5px 7px;
+            border-left: 2px solid transparent;
+            border-radius: 2px;
+            animation: fadeSlideIn 0.25s ease forwards;
+            opacity: 0;
+        }
+        .log-player { border-left-color: var(--accent-blue); background: rgba(30, 144, 255, 0.08); }
+        .log-ai     { border-left-color: var(--accent-red);  background: rgba(255, 34, 68, 0.08); }
+        .log-sys    { color: var(--text-dim); font-style: italic; }
+        .log-dmg    { color: #ff5566; font-weight: bold; }
+        .log-info   { color: var(--accent-teal); }
+
+        /* ── RIGHT PANEL ── */
+        #right-panel {
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            backdrop-filter: blur(6px);
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        #round-info {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+        }
+        #round-info .ri-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; }
+        #round-info .ri-val   { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--accent-teal); letter-spacing: 3px; }
+
+        #shot-counter {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        #effects-area {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .effect-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 4px;
+            border: 1px solid;
+            font-size: 0.82rem;
+            animation: slideLeft 0.3s ease;
+        }
+        .effect-pill.player { border-color: rgba(30,144,255,0.4); background: rgba(30,144,255,0.08); color: #88bbff; }
+        .effect-pill.ai     { border-color: rgba(255,34,68,0.4);  background: rgba(255,34,68,0.08);  color: #ff8899; }
+        .effect-pill .ep-icon { font-size: 1.1em; }
+
+        /* ── RANKED BADGE ── */
+        #rank-badge {
+            width: 100%;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+        #rank-name {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: 4px;
+        }
+        #rank-bar-wrap {
+            margin-top: 6px;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        #rank-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+        #rank-pts-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* ── RANKED MENU ── */
+        #ranked-menu { display: none; }
+        .rank-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            margin-bottom: 5px;
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+        .rank-row.current-rank {
+            border-color: rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+        }
+        .rank-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .rank-row .rr-pts {
+            margin-left: auto;
+            font-size: 0.78rem;
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--text-dim);
+        }
+
+        /* end-of-game rank change popup */
+        #rank-change-box {
+            margin: 8px 0 14px;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.3rem;
+            letter-spacing: 3px;
+            min-height: 28px;
+        }
+
+        /* ── BADLANDS BANNER ── */
+        #badlands-banner {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 12px 10px;
+            border-radius: 8px;
+            border: 2px solid #ff8833;
+            background: rgba(20, 8, 0, 0.7);
+            text-align: center;
+            animation: badlandsPulse 1.8s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+        #badlands-banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 8px,
+                rgba(255,136,51,0.04) 8px,
+                rgba(255,136,51,0.04) 16px
+            );
+            pointer-events: none;
+        }
+        #badlands-banner.active { display: flex; }
+        #badlands-icon { font-size: 1.8rem; line-height: 1; }
+        #badlands-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 4px;
+            color: #ff8833;
+        }
+        #badlands-desc {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.68rem;
+            color: #aa6622;
+        }
+        #badlands-target {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: 3px;
+        }
+        #badlands-hint {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            color: #665533;
+            font-style: italic;
+        }
+        @keyframes badlandsPulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(255,136,51,0.3); }
+            50%       { box-shadow: 0 0 22px rgba(255,136,51,0.65), 0 0 40px rgba(255,80,0,0.2); }
+        }
+
+        /* ── GAME BOARD ── */
+        #game-board {
+            display: flex;
+            flex-direction: column;
+            padding: 8px 12px;
+            position: relative;
+            z-index: 5;
+            min-height: 0;
+            overflow: visible;
+            gap: 6px;
+        }
+
+        .zone {
+            background: rgba(5, 15, 30, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 10px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .zone.active-turn {
+            border-color: rgba(30, 144, 255, 0.5);
+            box-shadow: 0 0 18px rgba(30, 144, 255, 0.07), inset 0 0 12px rgba(30, 144, 255, 0.03);
+        }
+
+        .zone-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .zone-name {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 3px;
+            font-size: 1rem;
+            color: var(--text-dim);
+        }
+        .zone.active-turn .zone-name { color: var(--accent-blue); }
+
+        .hp-row { display: flex; gap: 4px; }
+        .hp-pip {
+            width: 14px;
+            height: 20px;
+            transform: skewX(-15deg);
+            transition: all 0.3s;
+        }
+        .hp-pip.alive  { background: var(--accent-red); box-shadow: 0 0 6px rgba(255,34,68,0.5); }
+        .hp-pip.dead   { background: #1a0a0f; border: 1px solid #330010; box-shadow: none; }
+
+        /* ── HAND GRID ── */
+        /* Cards are natural height — image shows in full, label below */
+        .hand-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            width: 100%;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            background: #0d1e30;
+            border: 2px solid #1a3050;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+            overflow: hidden;
+        }
+
+        /* The image fills the card and shows completely — no cropping */
+        .card img {
+            width: 100%;
+            display: block;
+            object-fit: contain;
+            background: #0d1e30;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .card-label {
+            background: rgba(0,0,0,0.88);
+            width: 100%;
+            text-align: center;
+            padding: 3px 2px;
+            font-size: 0.58rem;
+            font-family: 'Share Tech Mono', monospace;
+            letter-spacing: 0.5px;
+            color: #aaccee;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-shrink: 0;
+        }
+
+        .card:hover:not(.disabled):not(.ai-card) {
+            transform: translateY(-6px) scale(1.04);
+            border-color: var(--accent-blue);
+            box-shadow: 0 8px 20px rgba(30,144,255,0.25);
+            z-index: 10;
+        }
+
+        .card.disabled {
+            filter: brightness(0.3) grayscale(0.6);
+            pointer-events: none;
+            cursor: default;
+        }
+
+        .card.ai-card { cursor: default; }
+
+        .card.targetable {
+            border-color: var(--accent-red) !important;
+            animation: pulseRed 0.9s ease-in-out infinite;
+            cursor: crosshair;
+        }
+        .card.targetable:hover {
+            transform: translateY(-6px) scale(1.04);
+            box-shadow: 0 8px 20px rgba(255,34,68,0.35);
+        }
+
+        /* ── TABLE CENTER ── */
+        #table-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 0;
+        }
+
+        #chamber-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .chamber-slot {
+            width: 30px;
+            height: 60px;
+            border-radius: 4px;
+            border: 2px solid #1a3050;
+            background: #0d1624;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+        .chamber-slot.live  { background: #3a0010; border-color: #aa1133; box-shadow: 0 0 8px rgba(200,0,50,0.4); }
+        .chamber-slot.blank { background: #0a1a10; border-color: #113322; }
+        .chamber-slot.unknown { opacity: 0.5; }
+
+        #status-msg {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            min-height: 22px;
+            text-align: center;
+        }
+
+        #controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+            font-size: 1.05rem;
+            padding: 12px 28px;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            transition: filter 0.15s, transform 0.12s;
+        }
+        .btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-2px); }
+        .btn:active:not(:disabled){ transform: translateY(1px); }
+        .btn:disabled { filter: grayscale(1) opacity(0.4); cursor: not-allowed; }
+
+        .btn-fire { background: linear-gradient(135deg, #aa1122, #660011); color: #ffaaaa; box-shadow: 0 4px 15px rgba(170,0,30,0.3); }
+        .btn-pass { background: linear-gradient(135deg, #115533, #063320); color: #88ffbb; box-shadow: 0 4px 15px rgba(0,150,70,0.3); }
+        .btn-cancel { background: linear-gradient(135deg, #334, #222); color: #aab; font-size: 0.85rem; padding: 8px 18px; }
+
+        #cancel-target-btn { display: none; }
+
+        /* ── OVERLAY ── */
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(1, 5, 12, 0.97);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            gap: 20px;
+        }
+
+        .overlay-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 5rem;
+            letter-spacing: 10px;
+            color: var(--accent-blue);
+            text-shadow: 0 0 40px rgba(30,144,255,0.4), 0 0 80px rgba(30,144,255,0.15);
+            animation: titlePulse 3s ease-in-out infinite;
+        }
+
+        .menu-box {
+            background: rgba(5, 15, 30, 0.95);
+            border: 1px solid var(--border);
+            padding: 30px 35px;
+            border-radius: 10px;
+            min-width: 320px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .menu-btn {
+            display: block;
+            width: 100%;
+            margin: 8px 0;
+            padding: 14px;
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 3px;
+            font-size: 1.15rem;
+            cursor: pointer;
+            background: rgba(30,60,100,0.3);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+        }
+        .menu-btn:hover { background: rgba(30,144,255,0.15); border-color: rgba(30,144,255,0.5); color: white; }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            background: #060f1c;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-family: 'Exo 2', sans-serif;
+        }
+
+        /* ── COIN FLIP MODAL ── */
+        #coin-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(1,5,12,0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            gap: 20px;
+        }
+        #coin-modal.show { display: flex; }
+
+        #coin-modal h2 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            letter-spacing: 5px;
+            color: var(--accent-teal);
+        }
+
+        #coin-3d {
+            width: 120px;
+            height: 120px;
+            perspective: 500px;
+            cursor: pointer;
+        }
+        #coin-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.4,0,0.2,1);
+        }
+        .coin-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-family: 'Bebas Neue', sans-serif;
+            backface-visibility: hidden;
+            border: 4px solid;
+        }
+        .coin-heads {
+            background: radial-gradient(circle at 35% 35%, #ffe066, #c8960c, #7a5800);
+            border-color: #f5c518;
+            box-shadow: 0 0 20px rgba(245,197,24,0.4);
+        }
+        .coin-tails {
+            background: radial-gradient(circle at 35% 35%, #ddd, #888, #444);
+            border-color: #aaa;
+            box-shadow: 0 0 20px rgba(180,180,180,0.3);
+            transform: rotateY(180deg);
+        }
+
+        .coin-instruction {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        #coin-result-text {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 4px;
+            min-height: 40px;
+        }
+
+        #coin-continue-btn {
+            display: none;
+        }
+
+        /* ── CHOICE MODAL (for steal/remove) ── */
+        #choice-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(1,5,12,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 400;
+            gap: 16px;
+        }
+        #choice-modal.show { display: flex; }
+
+        #choice-modal h2 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 4px;
+            color: var(--accent-gold);
+        }
+
+        #choice-modal p {
+            color: var(--text-dim);
+            font-family: 'Share Tech Mono', monospace;
+            margin: 0;
+        }
+
+        #choice-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-width: 560px;
+            justify-content: center;
+        }
+
+        .choice-card {
+            display: flex;
+            flex-direction: column;
+            background: #0d1e30;
+            border: 2px solid #1a3050;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            overflow: hidden;
+            width: 100px;
+        }
+        .choice-card img {
+            width: 100%;
+            display: block;
+            object-fit: contain;
+            background: #0d1e30;
+        }
+        .choice-card-label {
+            position: relative;
+            z-index: 2;
+            background: rgba(0,0,0,0.82);
+            width: 100%;
+            text-align: center;
+            padding: 3px 2px;
+            font-size: 0.62rem;
+            font-family: 'Share Tech Mono', monospace;
+            color: #aaccee;
+        }
+        .choice-card:hover {
+            border-color: var(--accent-gold);
+            transform: scale(1.05);
+            box-shadow: 0 6px 18px rgba(245,197,24,0.3);
+        }
+
+        #choice-cancel-btn {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+            padding: 10px 24px;
+            background: rgba(50,50,70,0.5);
+            color: #aab;
+            border: 1px solid #334;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        #choice-cancel-btn:hover { background: rgba(80,80,100,0.5); }
+
+        /* ── PROFILE & LEADERBOARD ── */
+        #profile-modal, #leaderboard-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(1,5,12,0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+        #profile-modal.show, #leaderboard-modal.show { display: flex; }
+
+        .modal-content {
+            background: var(--bg-panel);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            letter-spacing: 4px;
+            color: var(--accent-blue);
+            margin: 0 0 20px 0;
+            text-align: center;
+        }
+
+        .profile-pic-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        #profile-pic-preview {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 3px solid var(--accent-blue);
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+        }
+
+        .file-input-label {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+            padding: 10px 20px;
+            background: var(--accent-blue);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .file-input-label:hover {
+            background: #4da6ff;
+            transform: translateY(-2px);
+        }
+
+        #profile-pic-input {
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-family: 'Exo 2', sans-serif;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .modal-btn {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 2px;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-size: 1.1rem;
+        }
+
+        .modal-btn-primary {
+            background: var(--accent-blue);
+            color: white;
+        }
+        .modal-btn-primary:hover {
+            background: #4da6ff;
+            transform: translateY(-2px);
+        }
+
+        .modal-btn-secondary {
+            background: rgba(50,50,70,0.5);
+            color: #aab;
+            border: 1px solid #334;
+        }
+        .modal-btn-secondary:hover {
+            background: rgba(80,80,100,0.5);
+        }
+
+        #leaderboard-list {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .leaderboard-entry {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+
+        .leaderboard-entry:hover {
+            background: rgba(30,144,255,0.1);
+            border-color: var(--accent-blue);
+        }
+
+        .leaderboard-entry.player-entry {
+            border-color: var(--accent-gold);
+            background: rgba(245,197,24,0.08);
+        }
+
+        .leaderboard-rank {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            color: var(--accent-gold);
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .leaderboard-rank.top3 {
+            font-size: 2rem;
+        }
+
+        .leaderboard-pfp {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-blue);
+            object-fit: cover;
+        }
+
+        .leaderboard-info {
+            flex: 1;
+        }
+
+        .leaderboard-name {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .leaderboard-rating {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .challenge-btn {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 1px;
+            padding: 8px 16px;
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .challenge-btn:hover {
+            background: #ff4466;
+            transform: scale(1.05);
+        }
+
+        .challenge-btn:disabled {
+            background: #555;
+            color: #888;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .profile-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .profile-display img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-blue);
+        }
+
+        .profile-display-name {
+            font-family: 'Exo 2', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .menu-btn-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .menu-btn-row button {
+            flex: 1;
+        }
+
+        /* ── SCREEN FLASH ── */
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 200;
+            opacity: 0;
+        }
+        .flash-red { animation: flashRed 0.35s ease-out forwards; }
+        .flash-blank { animation: flashBlank 0.2s ease-out forwards; }
+
+        /* ── HIT INDICATOR ── */
+        #hit-indicator {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 210;
+            opacity: 0;
+        }
+        #hit-indicator.show-hit  { animation: hitSlam 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        #hit-indicator.show-blank { animation: blankPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        #hit-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transform: scale(0.2) rotate(-15deg);
+        }
+        #hit-indicator.show-hit #hit-inner {
+            animation: hitInnerSlam 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        #hit-indicator.show-blank #hit-inner {
+            animation: blankInner 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        #hit-icon {
+            font-size: 4.5rem;
+            line-height: 1;
+            filter: drop-shadow(0 0 20px rgba(255, 80, 0, 0.9));
+        }
+        #hit-indicator.show-blank #hit-icon {
+            font-size: 3rem;
+            filter: drop-shadow(0 0 12px rgba(150, 200, 255, 0.7));
+        }
+
+        #hit-label {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 5rem;
+            letter-spacing: 8px;
+            color: #fff;
+            text-shadow:
+                0 0 10px #ff2200,
+                0 0 30px #ff4400,
+                0 0 60px rgba(255, 80, 0, 0.6),
+                3px 3px 0 #660000;
+            line-height: 1;
+        }
+        #hit-indicator.show-blank #hit-label {
+            font-size: 3rem;
+            letter-spacing: 6px;
+            color: #99ccff;
+            text-shadow: 0 0 10px rgba(100,180,255,0.8), 2px 2px 0 #002244;
+        }
+
+        #hit-dmg {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.2rem;
+            letter-spacing: 4px;
+            color: #ffaa00;
+            text-shadow: 0 0 15px rgba(255, 150, 0, 0.8);
+        }
+
+        @keyframes hitSlam {
+            0%   { opacity: 0; }
+            5%   { opacity: 1; }
+            60%  { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes hitInnerSlam {
+            0%   { transform: scale(0.1) rotate(-20deg); }
+            15%  { transform: scale(1.18) rotate(3deg); }
+            28%  { transform: scale(0.96) rotate(-1deg); }
+            40%  { transform: scale(1.04) rotate(1deg); }
+            55%  { transform: scale(1) rotate(0deg); }
+            80%  { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(0.8) rotate(5deg); }
+        }
+        @keyframes blankPop {
+            0%   { opacity: 0; }
+            10%  { opacity: 0.85; }
+            70%  { opacity: 0.85; }
+            100% { opacity: 0; }
+        }
+        @keyframes blankInner {
+            0%   { transform: scale(0.4) rotate(10deg); }
+            20%  { transform: scale(1.05) rotate(-2deg); }
+            40%  { transform: scale(0.98) rotate(1deg); }
+            60%  { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(0.9) rotate(-3deg); }
+        }
+
+        /* ── ANTE NOTICE ── */
+        #ante-banner {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(5, 10, 20, 0.95);
+            border: 2px solid var(--accent-red);
+            padding: 20px 40px;
+            border-radius: 8px;
+            z-index: 250;
+            text-align: center;
+            display: none;
+            font-family: 'Bebas Neue', sans-serif;
+        }
+        #ante-banner.show { display: block; animation: fadeSlideIn 0.3s ease; }
+        #ante-banner h3 { margin: 0; font-size: 1.8rem; letter-spacing: 4px; color: var(--accent-red); }
+        #ante-banner p  { margin: 4px 0 0; color: var(--text-dim); font-size: 1rem; font-family: 'Share Tech Mono', monospace; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseRed {
+            0%, 100% { box-shadow: 0 0 0 rgba(255,34,68,0); }
+            50%       { box-shadow: 0 0 14px rgba(255,34,68,0.5); }
+        }
+        @keyframes flashRed {
+            0%   { background: rgba(200,0,30,0.55); opacity: 1; }
+            100% { background: rgba(200,0,30,0); opacity: 0; }
+        }
+        @keyframes flashBlank {
+            0%   { background: rgba(180,200,255,0.18); opacity: 1; }
+            100% { background: rgba(180,200,255,0); opacity: 0; }
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-3px, 0, 0); }
+            20%, 80% { transform: translate3d(5px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
+            40%, 60% { transform: translate3d(7px, 0, 0); }
+        }
+        .shake { animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes titlePulse {
+            0%, 100% { text-shadow: 0 0 40px rgba(30,144,255,0.4), 0 0 80px rgba(30,144,255,0.15); }
+            50%       { text-shadow: 0 0 60px rgba(30,144,255,0.7), 0 0 120px rgba(30,144,255,0.3); }
+        }
+        @keyframes slideLeft {
+            from { transform: translateX(30px); opacity: 0; }
+            to   { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes coinSpin {
+            0%   { transform: rotateY(0); }
+            100% { transform: rotateY(1800deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="flash-overlay"></div>
+
+<!-- HIT INDICATOR -->
+<div id="hit-indicator">
+    <div id="hit-inner">
+        <div id="hit-icon">💥</div>
+        <div id="hit-label">HIT!</div>
+        <div id="hit-dmg"></div>
+    </div>
+</div>
+
+<!-- COIN FLIP MODAL -->
+<div id="coin-modal">
+    <h2>COIN FLIP — WHO GOES FIRST?</h2>
+    <div class="coin-instruction">Click the coin to flip it!</div>
+    <div id="coin-3d" onclick="flipCoin()">
+        <div id="coin-inner">
+            <div class="coin-face coin-heads">H</div>
+            <div class="coin-face coin-tails">T</div>
+        </div>
+    </div>
+    <div id="coin-result-text"></div>
+    <button id="coin-continue-btn" class="menu-btn" style="max-width:200px;margin:0 auto;" onclick="continueAfterCoin()">Continue</button>
+</div>
+
+<!-- CHOICE MODAL (steal / remove) -->
+<div id="choice-modal">
+    <h2 id="choice-title">SELECT A CARD</h2>
+    <p id="choice-subtitle">Choose a card from your opponent's hand</p>
+    <div id="choice-grid"></div>
+    <button id="choice-cancel-btn" onclick="cancelChoice()">Cancel</button>
+</div>
+
+<!-- ANTE BANNER -->
+<div id="ante-banner">
+    <h3>ANTE — ROUND <span id="ante-round-num">2</span></h3>
+    <p>Both players pay 1 life to continue</p>
+</div>
+
+<!-- PROFILE CREATION MODAL -->
+<div id="profile-modal">
+    <div class="modal-content">
+        <div class="modal-title">CREATE YOUR PROFILE</div>
+        <div class="profile-pic-container">
+            <div id="profile-pic-preview">👤</div>
+            <label for="profile-pic-input" class="file-input-label">Upload Picture</label>
+            <input type="file" id="profile-pic-input" accept="image/*" onchange="handleProfilePicUpload(event)">
+        </div>
+        <div class="form-group">
+            <label for="username-input">Username</label>
+            <input type="text" id="username-input" placeholder="Enter your username" maxlength="20">
+        </div>
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-primary" onclick="createProfile()">Create Profile</button>
+        </div>
+    </div>
+</div>
+
+<!-- LEADERBOARD MODAL -->
+<div id="leaderboard-modal">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-title">GLOBAL LEADERBOARD</div>
+        <div id="leaderboard-list"></div>
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-secondary" onclick="closeLeaderboard()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- OVERLAY (menus) -->
+<div id="overlay">
+    <div class="overlay-title">TUBBOCARD SHOWDOWN</div>
+
+    <!-- MAIN START MENU -->
+    <div class="menu-box" id="start-menu">
+        <div id="profile-display-menu" class="profile-display" style="display:none">
+            <img id="profile-pic-menu" src="" alt="Profile">
+            <div class="profile-display-name" id="profile-name-menu"></div>
+        </div>
+        <div class="menu-btn-row">
+            <button class="menu-btn" onclick="showLeaderboard()" id="leaderboard-btn">🏆 LEADERBOARD</button>
+            <button class="menu-btn" onclick="showProfileSettings()">⚙️ PROFILE</button>
+        </div>
+        <div id="menu-rank-display" style="margin-bottom:14px">
+            <div id="menu-rank-name" style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:5px;">BRONZE</div>
+            <div id="menu-rank-bar-wrap" style="height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin:5px 0 3px">
+                <div id="menu-rank-bar-fill" style="height:100%;width:0%;border-radius:3px;transition:width 0.6s ease;background:#cd7f32"></div>
+            </div>
+            <div id="menu-rank-pts-label" style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:#5a7a99">0 / 100 pts</div>
+        </div>
+        <button class="menu-btn" style="border-color:var(--accent-gold);color:var(--accent-gold);margin-bottom:6px" onclick="showRankedMenu()">⚔ RANKED MATCH</button>
+        <div style="text-align:left;font-size:0.72rem;color:#5a7a99;margin:8px 0 4px;letter-spacing:1px;font-family:'Share Tech Mono',monospace">PRACTICE</div>
+        <select id="diff-select">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Normal</option>
+            <option value="hard">Hard</option>
+        </select>
+        <button class="menu-btn" onclick="startPracticeGame()">PRACTICE</button>
+    </div>
+
+    <!-- RANKED SUBMENU -->
+    <div class="menu-box" id="ranked-menu">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:4px;color:var(--accent-gold);margin-bottom:12px">RANKED LADDER</div>
+        <div id="ranked-ladder-list" style="margin-bottom:14px"></div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:#5a7a99;margin-bottom:12px">Win: +20pts &nbsp;|&nbsp; Lose: -10pts</div>
+        <button class="menu-btn" style="border-color:var(--accent-gold);color:var(--accent-gold)" onclick="startRankedGame()">FIGHT</button>
+        <button class="menu-btn" onclick="hideRankedMenu()" style="margin-top:4px">BACK</button>
+    </div>
+
+    <!-- GAME OVER -->
+    <div class="menu-box" id="game-over-menu" style="display:none">
+        <h2 id="end-title" style="margin:0 0 4px;font-family:'Bebas Neue',sans-serif;letter-spacing:4px;font-size:2.5rem"></h2>
+        <div id="rank-change-box"></div>
+        <button class="menu-btn" onclick="returnToMenu()">MAIN MENU</button>
+    </div>
+</div>
+
+<!-- LEFT: LOG -->
+<div id="left-panel">
+    <div class="panel-title">Game Log</div>
+    <div id="log-feed"></div>
+</div>
+
+<!-- CENTER: BOARD -->
+<div id="game-board">
+    <!-- AI zone -->
+    <div id="ai-zone" class="zone">
+        <div class="zone-header">
+            <div class="zone-name">OPPONENT (<span id="ai-diff-label">NORMAL</span>)</div>
+            <div class="hp-row" id="ai-hp-bar"></div>
+        </div>
+        <div id="ai-hand" class="hand-grid"></div>
+    </div>
+
+    <!-- Table center -->
+    <div id="table-center">
+        <div id="chamber-row"></div>
+        <div id="status-msg">—</div>
+        <div id="controls">
+            <button id="fire-btn"  class="btn btn-fire" onclick="handleShot()">SHOOT OPPONENT</button>
+            <button id="pass-btn"  class="btn btn-pass" onclick="playerPass()">PASS TURN</button>
+        </div>
+        <button id="cancel-target-btn" class="btn btn-cancel" onclick="cancelTargeting()">Cancel Targeting</button>
+    </div>
+
+    <!-- Player zone -->
+    <div id="player-zone" class="zone">
+        <div class="zone-header">
+            <div class="zone-name">YOU</div>
+            <div class="hp-row" id="player-hp-bar"></div>
+        </div>
+        <div id="player-hand" class="hand-grid"></div>
+    </div>
+</div>
+
+<!-- RIGHT: STATUS -->
+<div id="right-panel">
+    <div class="panel-title" style="width:100%;text-align:center">Status</div>
+    <div id="rank-badge">
+        <div id="rank-name" style="color:#cd7f32">BRONZE</div>
+        <div id="rank-bar-wrap"><div id="rank-bar-fill" style="width:0%;background:#cd7f32"></div></div>
+        <div id="rank-pts-label">0 / 100 pts</div>
+    </div>
+    <div id="round-info">
+        <div class="ri-label">Round</div>
+        <div class="ri-val" id="round-num">1</div>
+    </div>
+    <div id="shot-counter">
+        <div class="ri-label" style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;">Shots Left</div>
+        <div class="ri-val" id="shots-left-val" style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--accent-gold);">—</div>
+    </div>
+
+    <!-- BADLANDS PERSISTENT BANNER -->
+    <div id="badlands-banner">
+        <div id="badlands-icon">🌵</div>
+        <div id="badlands-title">BADLANDS CURSE</div>
+        <div id="badlands-desc">Next shot inverted:</div>
+        <div id="badlands-target">OPPONENT</div>
+        <div id="badlands-hint">Counter with Buchanan!</div>
+    </div>
+
+    <div class="panel-title" style="width:100%;text-align:center;margin-top:4px">Active Effects</div>
+    <div id="effects-area"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════════
+const CARD_TYPES = ['badlands','bubby','buchanan','dupee1','dupee2','hansen','josh','lance','lee','manzi','michael','skeet','vincent'];
+const CARD_NAMES = {
+    badlands: 'Badlands',
+    bubby: 'Bubby', buchanan: 'Buchanan', dupee1: 'Dupee (Steal)',
+    dupee2: 'Dupee (Heal)', hansen: 'Hansen', josh: 'Josh',
+    lance: 'Lance', lee: 'Lee', manzi: 'Manzi',
+    michael: 'Michael', skeet: 'Skeet', vincent: 'Vincent'
+};
+
+// Ranked tiers: name, color, pts needed to reach next, bg gradient, AI difficulty, win/lose points
+const RANKS = [
+    { name: 'BRONZE',   color: '#cd7f32', grad: 'linear-gradient(90deg,#7a3c00,#cd7f32)', difficulty: 'easy',   winPts: 25, losePts: 8  },
+    { name: 'SILVER',   color: '#c0c0c0', grad: 'linear-gradient(90deg,#666,#c0c0c0)',    difficulty: 'easy',   winPts: 22, losePts: 12 },
+    { name: 'GOLD',     color: '#f5c518', grad: 'linear-gradient(90deg,#7a6000,#f5c518)', difficulty: 'medium', winPts: 18, losePts: 16 },
+    { name: 'PLATINUM', color: '#00d4cc', grad: 'linear-gradient(90deg,#006060,#00d4cc)', difficulty: 'medium', winPts: 15, losePts: 20 },
+    { name: 'DIAMOND',  color: '#88ccff', grad: 'linear-gradient(90deg,#003366,#88ccff)', difficulty: 'hard',   winPts: 12, losePts: 25 },
+    { name: 'ELITE',    color: '#cc44ff', grad: 'linear-gradient(90deg,#440066,#cc44ff)', difficulty: 'hard',   winPts: 10, losePts: 30 },
+    { name: 'UNREAL',   color: '#ff8833', grad: 'linear-gradient(90deg,#882200,#ff8833,#ffee00)', difficulty: 'hard', winPts: 8, losePts: 35 },
+];
+const PTS_PER_TIER = 100;
+
+// ── Persist ranked stats via localStorage ──
+const SAVE_KEY = 'roulette_ranked_v1';
+const GAME_STATE_KEY = 'roulette_game_state_v1';
+let ranked = loadRanked();
+
+function loadRanked() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+            const d = JSON.parse(raw);
+            if (typeof d.tier === 'number' && typeof d.pts === 'number') return d;
+        }
+    } catch(e) {}
+    return { tier: 0, pts: 0 };
+}
+function saveRanked() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(ranked));
+}
+
+function loadGameState() {
+    try {
+        const raw = localStorage.getItem(GAME_STATE_KEY);
+        if (raw) {
+            return JSON.parse(raw);
+        }
+    } catch(e) {}
+    return { isRankedMatch: false };
+}
+function saveGameState() {
+    localStorage.setItem(GAME_STATE_KEY, JSON.stringify({ isRankedMatch }));
+}
+function clearGameState() {
+    localStorage.removeItem(GAME_STATE_KEY);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PROFILE & LEADERBOARD SYSTEM
+// ══════════════════════════════════════════════════════════════
+const PROFILE_KEY = 'roulette_profile_v1';
+const LEADERBOARD_KEY = 'roulette_leaderboard_v1';
+
+let userProfile = loadProfile();
+let currentOpponent = null; // Store current leaderboard opponent
+
+function loadProfile() {
+    try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return null;
+}
+
+function saveProfile(profile) {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    userProfile = profile;
+}
+
+function handleProfilePicUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const preview = document.getElementById('profile-pic-preview');
+        preview.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        img.style.borderRadius = '50%';
+        preview.appendChild(img);
+        preview.dataset.pic = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function createProfile() {
+    const username = document.getElementById('username-input').value.trim();
+    if (!username) {
+        alert('Please enter a username');
+        return;
+    }
+    
+    const preview = document.getElementById('profile-pic-preview');
+    const pic = preview.dataset.pic || generateDefaultPFP(username);
+    
+    const profile = {
+        username,
+        profilePic: pic,
+        rating: 1700, // Starting rating puts you around rank 21
+        wins: 0,
+        losses: 0,
+        created: Date.now(),
+        lastActive: Date.now()
+    };
+    
+    saveProfile(profile);
+    document.getElementById('profile-modal').classList.remove('show');
+    updateProfileDisplay();
+    initializeLeaderboard();
+}
+
+function generateDefaultPFP(username) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    
+    // Gradient background
+    const grad = ctx.createLinearGradient(0, 0, 128, 128);
+    grad.addColorStop(0, '#667eea');
+    grad.addColorStop(1, '#764ba2');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    
+    // Initials
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = 'bold 52px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(username.slice(0, 2).toUpperCase(), 64, 64);
+    
+    return canvas.toDataURL();
+}
+
+function updateProfileDisplay() {
+    if (!userProfile) {
+        document.getElementById('profile-display-menu').style.display = 'none';
+        return;
+    }
+    
+    document.getElementById('profile-display-menu').style.display = 'flex';
+    document.getElementById('profile-pic-menu').src = userProfile.profilePic;
+    document.getElementById('profile-name-menu').innerText = userProfile.username;
+}
+
+function showProfileSettings() {
+    document.getElementById('username-input').value = userProfile ? userProfile.username : '';
+    if (userProfile) {
+        const preview = document.getElementById('profile-pic-preview');
+        preview.innerHTML = `<img src="${userProfile.profilePic}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+        preview.dataset.pic = userProfile.profilePic;
+    }
+    document.getElementById('profile-modal').classList.add('show');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LEADERBOARD BOTS
+// ══════════════════════════════════════════════════════════════
+const BOT_NAMES = [
+    'tubbo', 'abdul_tech', 'emir_smith', 'pemir_smith',
+    'fatherstevegaming34', 'itsdenny', 'fetterman61', 'lixplerfv!',
+    'shadow_striker', 'void_walker', 'phoenix_ace', 'quantum_ghost',
+    'blaze_titan', 'cyber_ronin', 'storm_reaper', 'vortex_king',
+    'neon_phantom', 'frost_knight', 'iron_legend', 'crimson_viper'
+];
+
+function generateBotPFP(name) {
+    const colors = [
+        ['#ff6b6b', '#ee5a6f'], ['#4ecdc4', '#44a3a0'], ['#95e1d3', '#7ec8bf'],
+        ['#f38181', '#e66767'], ['#aa96da', '#9580c7'], ['#fcbad3', '#f5a5c7'],
+        ['#ffffd2', '#f0f0bb'], ['#a8d8ea', '#96c7d9'], ['#ffaaa6', '#ff9a95'],
+        ['#ffd3b6', '#ffc49d'], ['#ffaaa5', '#ff9a95'], ['#ff8b94', '#ff7882'],
+        ['#a8e6cf', '#95d8b8'], ['#dcedc1', '#cce0af'], ['#ffd3b6', '#ffc49d'],
+        ['#ffaaa5', '#ff9a95'], ['#6c5ce7', '#5f4fd1'], ['#fd79a8', '#fc6594'],
+        ['#fdcb6e', '#fcbf59'], ['#00b894', '#00a383']
+    ];
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    
+    const idx = BOT_NAMES.indexOf(name) % colors.length;
+    const [c1, c2] = colors[idx];
+    const grad = ctx.createLinearGradient(0, 0, 128, 128);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = 'bold 52px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const initials = name.slice(0, 2).toUpperCase();
+    ctx.fillText(initials, 64, 64);
+    
+    return canvas.toDataURL();
+}
+
+function initializeLeaderboard() {
+    try {
+        const existing = localStorage.getItem(LEADERBOARD_KEY);
+        if (existing) {
+            const board = JSON.parse(existing);
+            // Check if we have bots - if not, reinitialize
+            if (board.filter(p => p.isBot).length < 20) {
+                localStorage.removeItem(LEADERBOARD_KEY);
+                // Fall through to create new board
+            } else {
+                return; // Already properly initialized
+            }
+        }
+    } catch(e) {
+        localStorage.removeItem(LEADERBOARD_KEY);
+    }
+    
+    const leaderboard = [];
+    
+    // Create top 20 bots with ratings from 1800-3000
+    BOT_NAMES.forEach((name, i) => {
+        const rating = 3000 - (i * 60) + Math.floor(Math.random() * 40 - 20);
+        leaderboard.push({
+            username: name,
+            profilePic: generateBotPFP(name),
+            rating,
+            wins: Math.floor(Math.random() * 200) + 100,
+            losses: Math.floor(Math.random() * 100) + 20,
+            isBot: true,
+            lastActive: Date.now()
+        });
+    });
+    
+    // Add player if they have a profile - start at rank 21 (rating ~1700)
+    if (userProfile) {
+        userProfile.rating = userProfile.rating || 1700;
+        userProfile.lastActive = Date.now();
+        leaderboard.push(userProfile);
+    }
+    
+    saveLeaderboard(leaderboard);
+}
+
+function saveLeaderboard(leaderboard) {
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard));
+}
+
+function getLeaderboard() {
+    try {
+        const raw = localStorage.getItem(LEADERBOARD_KEY);
+        if (raw) {
+            let board = JSON.parse(raw);
+            // Update player profile if it exists
+            if (userProfile) {
+                const existingPlayerIndex = board.findIndex(p => !p.isBot && p.username === userProfile.username);
+                if (existingPlayerIndex >= 0) {
+                    // Update existing player entry
+                    board[existingPlayerIndex] = { ...userProfile, lastActive: Date.now() };
+                } else {
+                    // Add player if not in board
+                    board.push({ ...userProfile, lastActive: Date.now() });
+                }
+            }
+            // Sort by rating descending
+            return board.sort((a, b) => b.rating - a.rating);
+        }
+    } catch(e) {
+        console.error('Error loading leaderboard:', e);
+    }
+    
+    // If no leaderboard exists, initialize it
+    initializeLeaderboard();
+    return getLeaderboard(); // Recursive call after initialization
+}
+
+function fluctuateLeaderboard() {
+    // Simulate daily fluctuations in bot ratings and penalize inactive players
+    const leaderboard = getLeaderboard();
+    const now = Date.now();
+    const oneDayMs = 24 * 60 * 60 * 1000;
+    
+    leaderboard.forEach(player => {
+        if (player.isBot && Math.random() < 0.7) {
+            // Bots fluctuate randomly
+            const change = Math.floor(Math.random() * 30 - 15);
+            player.rating = Math.max(1000, Math.min(3500, player.rating + change));
+            player.lastActive = now; // Bots are always active
+        } else if (!player.isBot) {
+            // Check player inactivity
+            const daysSinceActive = (now - (player.lastActive || now)) / oneDayMs;
+            if (daysSinceActive >= 1) {
+                // Lose rating for each day of inactivity (up to 7 days)
+                const daysToCount = Math.min(Math.floor(daysSinceActive), 7);
+                const penalty = daysToCount * 10; // -10 rating per day
+                player.rating = Math.max(1000, player.rating - penalty);
+                console.log(`Inactivity penalty: -${penalty} rating for ${daysToCount} days inactive`);
+            }
+        }
+    });
+    
+    saveLeaderboard(leaderboard);
+}
+
+function showLeaderboard() {
+    // Must be UNREAL to access leaderboard challenges
+    if (ranked.tier < 6) {
+        alert('You must reach UNREAL rank to challenge the global leaderboard!');
+        return;
+    }
+    
+    const leaderboard = getLeaderboard();
+    const list = document.getElementById('leaderboard-list');
+    list.innerHTML = '';
+    
+    // Find player's current rank
+    const playerIndex = leaderboard.findIndex(p => !p.isBot);
+    
+    leaderboard.forEach((player, index) => {
+        const entry = document.createElement('div');
+        entry.className = 'leaderboard-entry';
+        if (!player.isBot) entry.classList.add('player-entry');
+        
+        const rankClass = index < 3 ? 'top3' : '';
+        const rankSymbol = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+        
+        let challengeBtn = '';
+        if (player.isBot) {
+            // Can only challenge players within 5 ranks above you
+            const canChallenge = playerIndex !== -1 && index >= 0 && index < playerIndex && (playerIndex - index) <= 5;
+            
+            if (canChallenge) {
+                challengeBtn = `<button class="challenge-btn" onclick="challengePlayer('${player.username}')">CHALLENGE</button>`;
+            } else if (index >= playerIndex) {
+                challengeBtn = `<button class="challenge-btn" disabled title="You must beat higher ranked players first">🔒 LOWER</button>`;
+            } else {
+                challengeBtn = `<button class="challenge-btn" disabled title="Too far ahead - beat players closer to your rank">🔒 TOO FAR</button>`;
+            }
+        }
+        
+        entry.innerHTML = `
+            <div class="leaderboard-rank ${rankClass}">${rankSymbol}</div>
+            <img class="leaderboard-pfp" src="${player.profilePic}" alt="${player.username}">
+            <div class="leaderboard-info">
+                <div class="leaderboard-name">${player.username}${!player.isBot ? ' (YOU)' : ''}</div>
+                <div class="leaderboard-rating">Rating: ${player.rating} | ${player.wins}W - ${player.losses}L</div>
+            </div>
+            ${challengeBtn}
+        `;
+        
+        list.appendChild(entry);
+    });
+    
+    // Show player info if they're ranked 21+
+    if (playerIndex >= 20) {
+        const infoDiv = document.createElement('div');
+        infoDiv.style.cssText = 'margin-top: 20px; padding: 15px; background: rgba(245,197,24,0.1); border: 1px solid var(--accent-gold); border-radius: 8px; text-align: center;';
+        infoDiv.innerHTML = `
+            <div style="font-family: 'Share Tech Mono', monospace; color: var(--text-dim); font-size: 0.9rem;">
+                You are currently ranked #${playerIndex + 1}<br>
+                Challenge players ranked #${Math.max(1, playerIndex - 4)} - #${playerIndex} to climb!
+            </div>
+        `;
+        list.appendChild(infoDiv);
+    }
+    
+    document.getElementById('leaderboard-modal').classList.add('show');
+}
+
+function closeLeaderboard() {
+    document.getElementById('leaderboard-modal').classList.remove('show');
+}
+
+function challengePlayer(username) {
+    const leaderboard = getLeaderboard();
+    const opponent = leaderboard.find(p => p.username === username);
+    if (!opponent) return;
+    
+    currentOpponent = opponent;
+    isRankedMatch = false; // This is a leaderboard match, not ranked
+    saveGameState();
+    
+    closeLeaderboard();
+    document.getElementById('overlay').style.display = 'none';
+    
+    // Start game with ULTRA difficulty
+    _startGame('ultra');
+}
+
+function updatePlayerRating(won) {
+    if (!userProfile || !currentOpponent) return;
+    
+    // ELO calculation
+    const K = 32; // K-factor
+    const expectedScore = 1 / (1 + Math.pow(10, (currentOpponent.rating - userProfile.rating) / 400));
+    const actualScore = won ? 1 : 0;
+    const ratingChange = Math.round(K * (actualScore - expectedScore));
+    
+    userProfile.rating += ratingChange;
+    userProfile.lastActive = Date.now(); // Update activity
+    if (won) userProfile.wins++;
+    else userProfile.losses++;
+    
+    saveProfile(userProfile);
+    
+    // Update leaderboard
+    const leaderboard = getLeaderboard();
+    const playerIndex = leaderboard.findIndex(p => !p.isBot && p.username === userProfile.username);
+    if (playerIndex !== -1) {
+        leaderboard[playerIndex] = userProfile;
+        saveLeaderboard(leaderboard);
+    }
+    
+    log(`Rating ${ratingChange > 0 ? '+' : ''}${ratingChange} (${userProfile.rating})`, 'info');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════════
+let gs; // game state
+let isRankedMatch = loadGameState().isRankedMatch;
+
+function freshState(diff) {
+    return {
+        difficulty: diff,
+        roundNum: 1,
+        isFirst: true,
+        // joshedHp tracks extra HP granted only by Josh coin flip (allows exceeding 5)
+        player: { hp: 5, joshedHp: 0, cards: [], effects: [], immunity: false },
+        ai:     { hp: 5, joshedHp: 0, cards: [], effects: [], immunity: false, memory: null },
+        chamber: [],
+        inverted: false,
+        doubleNext: false,
+        // badlandsOnPlayer: player's next SHOT will be inverted (applied by AI using badlands)
+        // badlandsOnAi:     ai's next SHOT will be inverted (applied by player using badlands)
+        badlandsOnPlayer: false,
+        badlandsOnAi: false,
+        turn: null,
+        passed: false,
+        targeting: null,
+        pendingCardIdx: -1,
+        gameOver: false,
+        locked: false,
+    };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  AUDIO
+// ══════════════════════════════════════════════════════════════
+let actx;
+function getActx() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+}
+function beep(freq, type, dur, vol=0.12) {
+    try {
+        const ctx = getActx();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.start(); o.stop(ctx.currentTime + dur);
+    } catch(e) {}
+}
+function playShot()  { beep(90,  'sawtooth', 0.35, 0.45); }
+function playEmpty() { beep(700, 'triangle', 0.06, 0.07); }
+function playClick() { beep(350, 'square',   0.08, 0.10); }
+function playHover() { beep(220, 'sine',     0.04, 0.05); }
+
+// ══════════════════════════════════════════════════════════════
+//  RANKED DISPLAY HELPERS
+// ══════════════════════════════════════════════════════════════
+function getRankData() { return RANKS[Math.min(ranked.tier, RANKS.length - 1)]; }
+
+function updateRankDisplays() {
+    const r   = getRankData();
+    const pct = ranked.tier >= RANKS.length - 1 ? 100 : Math.min(100, (ranked.pts / PTS_PER_TIER) * 100);
+    const label = ranked.tier >= RANKS.length - 1 ? 'MAX RANK' : `${ranked.pts} / ${PTS_PER_TIER} pts`;
+
+    // Sidebar badge
+    const rn = document.getElementById('rank-name');
+    const rf = document.getElementById('rank-bar-fill');
+    const rl = document.getElementById('rank-pts-label');
+    if (rn) { rn.innerText = r.name; rn.style.color = r.color; }
+    if (rf) { rf.style.width = pct + '%'; rf.style.background = r.grad; }
+    if (rl) rl.innerText = label;
+
+    // Menu badge
+    const mn = document.getElementById('menu-rank-name');
+    const mf = document.getElementById('menu-rank-bar-fill');
+    const ml = document.getElementById('menu-rank-pts-label');
+    if (mn) { mn.innerText = r.name; mn.style.color = r.color; }
+    if (mf) { mf.style.width = pct + '%'; mf.style.background = r.grad; }
+    if (ml) ml.innerText = label;
+    
+    // Update leaderboard button
+    const lbBtn = document.getElementById('leaderboard-btn');
+    if (lbBtn) {
+        if (ranked.tier < 6) {
+            lbBtn.innerHTML = '🔒 LEADERBOARD';
+            lbBtn.style.opacity = '0.6';
+        } else {
+            lbBtn.innerHTML = '🏆 LEADERBOARD';
+            lbBtn.style.opacity = '1';
+        }
+    }
+}
+
+function buildRankedLadder() {
+    const list = document.getElementById('ranked-ladder-list');
+    if (!list) return;
+    list.innerHTML = '';
+    RANKS.forEach((r, i) => {
+        const row = document.createElement('div');
+        row.className = 'rank-row' + (i === ranked.tier ? ' current-rank' : '');
+        const dot = `<div class="rank-dot" style="background:${r.color};box-shadow:0 0 6px ${r.color}"></div>`;
+        const pts = i < ranked.tier ? '✓' : (i === ranked.tier ? `${ranked.pts} pts` : `+${r.winPts}/-${r.losePts} | ${r.difficulty.toUpperCase()}`);
+        row.innerHTML = `${dot}<span style="color:${r.color}">${r.name}</span><span class="rr-pts">${pts}</span>`;
+        list.appendChild(row);
+    });
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MENU
+// ══════════════════════════════════════════════════════════════
+function showRankedMenu() {
+    buildRankedLadder();
+    document.getElementById('start-menu').style.display = 'none';
+    document.getElementById('ranked-menu').style.display = 'block';
+}
+function hideRankedMenu() {
+    document.getElementById('ranked-menu').style.display = 'none';
+    document.getElementById('start-menu').style.display = 'block';
+}
+
+function startRankedGame() {
+    isRankedMatch = true;
+    saveGameState(); // Save that this is a ranked match
+    // Use difficulty from current rank
+    const diff = getRankData().difficulty;
+    document.getElementById('ranked-menu').style.display = 'none';
+    _startGame(diff);
+}
+
+function startPracticeGame() {
+    isRankedMatch = false;
+    saveGameState(); // Save that this is a practice match
+    const diff = document.getElementById('diff-select').value;
+    _startGame(diff);
+}
+
+// legacy alias used by coin flip
+function startGame() { startPracticeGame(); }
+
+function _startGame(diff) {
+    gs = freshState(diff);
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('start-menu').style.display = 'block';
+    document.getElementById('game-over-menu').style.display = 'none';
+    document.getElementById('log-feed').innerHTML = '';
+    
+    // Update opponent label
+    if (currentOpponent) {
+        document.getElementById('ai-diff-label').innerText = currentOpponent.username.toUpperCase();
+    } else {
+        document.getElementById('ai-diff-label').innerText = diff.toUpperCase();
+    }
+    
+    const matchType = currentOpponent ? `VS ${currentOpponent.username}` : (isRankedMatch ? 'RANKED' : 'Practice');
+    log(`Game started — ${matchType} / ${diff.toUpperCase()}`, 'sys');
+    showCoinFlip();
+}
+
+function returnToMenu() {
+    document.getElementById('overlay').style.display = 'flex';
+    document.getElementById('start-menu').style.display = 'block';
+    document.getElementById('game-over-menu').style.display = 'none';
+    document.getElementById('ranked-menu').style.display = 'none';
+    updateRankDisplays();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  COIN FLIP
+// ══════════════════════════════════════════════════════════════
+let coinFlipResult = null;
+let coinFlipped = false;
+
+function showCoinFlip() {
+    coinFlipped = false;
+    coinFlipResult = null;
+    document.getElementById('coin-result-text').innerText = '';
+    document.getElementById('coin-continue-btn').style.display = 'none';
+    document.getElementById('coin-inner').style.transform = '';
+    document.getElementById('coin-3d').style.cursor = 'pointer';
+    document.getElementById('coin-modal').classList.add('show');
+}
+
+function flipCoin() {
+    if (coinFlipped) return;
+    coinFlipped = true;
+    document.getElementById('coin-3d').style.cursor = 'default';
+    playClick();
+
+    const heads = Math.random() < 0.5;
+    coinFlipResult = heads ? 'player' : 'ai';
+
+    const inner = document.getElementById('coin-inner');
+    const spins = 5 + Math.floor(Math.random() * 4); // 5-8 full spins
+    const extra = heads ? 0 : 180;
+    const finalDeg = spins * 360 + extra;
+
+    inner.style.transition = 'transform 1.6s cubic-bezier(0.4,0,0.2,1)';
+    inner.style.transform = `rotateY(${finalDeg}deg)`;
+
+    setTimeout(() => {
+        const resEl = document.getElementById('coin-result-text');
+        if (heads) {
+            resEl.innerText = 'HEADS — YOU GO FIRST!';
+            resEl.style.color = '#f5c518';
+        } else {
+            resEl.innerText = 'TAILS — OPPONENT GOES FIRST!';
+            resEl.style.color = '#ff2244';
+        }
+        document.getElementById('coin-continue-btn').style.display = 'block';
+    }, 1700);
+}
+
+function continueAfterCoin() {
+    document.getElementById('coin-modal').classList.remove('show');
+    gs.turn = coinFlipResult;
+    log(`Coin flip: ${gs.turn === 'player' ? 'YOU' : 'OPPONENT'} goes first!`, 'sys');
+    startRound();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ROUND MANAGEMENT
+// ══════════════════════════════════════════════════════════════
+function startRound() {
+    if (gs.gameOver) return;
+
+    gs.chamber = [];
+    gs.passed   = false;
+    gs.inverted = false;
+    gs.doubleNext = false;
+    gs.badlandsOnPlayer = false;
+    gs.badlandsOnAi = false;
+    gs.player.effects = [];
+    gs.ai.effects     = [];
+    gs.player.immunity = false;
+    gs.ai.immunity     = false;
+    gs.locked = true;
+
+    // Build chamber: ensure at least 2 live, total exactly 6
+    let live  = 2 + Math.floor(Math.random() * 3); // 2-4 live
+    let blank = 6 - live;                           // 2-4 blank
+    let shells = Array(live).fill(true).concat(Array(blank).fill(false));
+    gs.chamber = shuffle(shells);
+
+    log(`── ROUND ${gs.roundNum} ──`, 'sys');
+    log(`Loaded: ${live} RED (live) + ${blank} GREY (blank)`, 'sys');
+
+    renderRoundInfo();
+    renderHP();
+    renderChamber();
+    updateEffects();
+    updateBadlandsBanner();
+    updateStatus('...');
+
+    const doRoundStart = () => {
+        // ANTE: only from round 2 onward
+        if (!gs.isFirst) {
+            showAnteBanner(() => {
+                log('ANTE: Both players pay 1 life.', 'dmg');
+                gs.player.hp = Math.max(0, gs.player.hp - 1);
+                gs.ai.hp     = Math.max(0, gs.ai.hp - 1);
+                renderHP();
+                if (checkDeath()) return;
+                dealAndStart();
+            });
+        } else {
+            gs.isFirst = false;
+            dealAndStart();
+        }
+    };
+
+    setTimeout(doRoundStart, 600);
+}
+
+function showAnteBanner(cb) {
+    const banner = document.getElementById('ante-banner');
+    document.getElementById('ante-round-num').innerText = gs.roundNum;
+    banner.classList.add('show');
+    setTimeout(() => {
+        banner.classList.remove('show');
+        cb();
+    }, 2200);
+}
+
+function dealAndStart() {
+    dealCards('player');
+    dealCards('ai');
+    gs.locked = false;
+    updateUI();
+    if (gs.turn === 'ai') setTimeout(aiTurn, 1800);
+}
+
+function dealCards(who) {
+    gs[who].cards = [];
+    for (let i = 0; i < 6; i++) gs[who].cards.push(randomCard(gs[who].cards));
+}
+
+function randomCard(hand) {
+    for (let attempt = 0; attempt < 200; attempt++) {
+        const c = CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)];
+        if (hand.filter(x => x === c).length < 3) return c;  // max 3 of same
+    }
+    return CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)];
+}
+
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SHOOTING
+// ══════════════════════════════════════════════════════════════
+function handleShot() {
+    if (gs.locked || gs.turn !== 'player' || gs.chamber.length === 0) return;
+    playClick();
+    resolveShot('player', 'ai');
+}
+
+function resolveShot(shooterKey, victimKey) {
+    gs.locked = true;
+    let isLive = gs.chamber.shift();
+
+    // Apply badlands curse on shooter (their next shot is inverted)
+    if (shooterKey === 'player' && gs.badlandsOnPlayer) {
+        isLive = !isLive;
+        gs.badlandsOnPlayer = false;
+        log('BADLANDS: Your shot was inverted by the curse!', 'dmg');
+        updateBadlandsBanner();
+    } else if (shooterKey === 'ai' && gs.badlandsOnAi) {
+        isLive = !isLive;
+        gs.badlandsOnAi = false;
+        log('BADLANDS: Opponent\'s shot was inverted by the curse!', 'info');
+        updateBadlandsBanner();
+    }
+
+    // Apply buchanan manual inversion on top of (or instead of) badlands
+    if (gs.inverted) {
+        isLive = !isLive;
+        gs.inverted = false;
+        log('Shot inverted by Buchanan!', 'info');
+    }
+
+    updateStatus(`${shooterKey === 'player' ? 'You fire' : 'Opponent fires'}...`);
+
+    if (isLive) {
+        playShot();
+        flashOverlay('red');
+        setTimeout(() => document.body.classList.add('shake'), 0);
+        setTimeout(() => document.body.classList.remove('shake'), 500);
+    } else {
+        playEmpty();
+        flashOverlay('blank');
+    }
+
+    renderChamber();
+
+    setTimeout(() => {
+        const victim = gs[victimKey];
+        if (isLive) {
+            log('BANG! LIVE!', 'dmg');
+            let dmg = gs.doubleNext ? 2 : 1;
+            gs.doubleNext = false;
+            if (victim.immunity) {
+                log(`${victimKey === 'player' ? 'You are' : 'Opponent is'} immune — blocked!`, 'info');
+                victim.immunity = false;
+                showHitIndicator(true, 0, victimKey); // show hit but blocked
+            } else {
+                victim.hp = Math.max(0, victim.hp - dmg);
+                log(`-${dmg} HP to ${victimKey}`, 'dmg');
+                showHitIndicator(true, dmg, victimKey);
+            }
+        } else {
+            gs.doubleNext = false;
+            log('Click. Blank.', 'sys');
+            showHitIndicator(false, 0, victimKey);
+        }
+
+        renderHP();
+        updateEffects();
+
+        if (checkDeath()) return;
+
+        // Switch turns after a shot always
+        gs.turn   = gs.turn === 'player' ? 'ai' : 'player';
+        gs.passed = false;
+
+        if (gs.chamber.length === 0) {
+            gs.roundNum++;
+            setTimeout(startRound, 2000);
+        } else {
+            gs.locked = false;
+            updateUI();
+            if (gs.turn === 'ai') setTimeout(aiTurn, 1600);
+        }
+    }, 600);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PASS
+// ══════════════════════════════════════════════════════════════
+function playerPass() {
+    if (gs.locked || gs.turn !== 'player' || gs.passed) return;
+    doPass('player');
+}
+
+function doPass(who) {
+    playClick();
+    log(`${who === 'player' ? 'You' : 'Opponent'} passes — forcing opponent to shoot.`, 'sys');
+    gs.passed = true;
+    const other = who === 'player' ? 'ai' : 'player';
+    gs.turn = other;
+    updateUI();
+    if (other === 'ai') {
+        setTimeout(() => {
+            // Forced to shoot
+            resolveShot('ai', 'player');
+        }, 1200);
+    } else {
+        // Player is now forced to shoot - unlock the game so they can
+        gs.locked = false;
+        updateUI();
+    }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CARD LOGIC (PLAYER)
+// ══════════════════════════════════════════════════════════════
+function useCard(name, idx) {
+    if (gs.locked || gs.turn !== 'player' || gs.targeting) return;
+
+    // Cards that need targeting
+    if (name === 'lance' || name === 'dupee1') {
+        if (gs.ai.cards.length === 0) {
+            log('Opponent has no cards!', 'sys');
+            return;
+        }
+        gs.targeting = name;
+        gs.pendingCardIdx = idx;
+        showChoiceModal(name, idx);
+        return;
+    }
+
+    // Cards that need coin flip
+    if (name === 'josh' || name === 'hansen') {
+        gs.locked = true;
+        consumeCard('player', idx);
+        log(`You use ${CARD_NAMES[name]}.`, 'player');
+        showPlayerCoinFlip(name);
+        return;
+    }
+
+    consumeCard('player', idx);
+    log(`You use ${CARD_NAMES[name]}.`, 'player');
+    applyCardEffect(name, 'player');
+    updateUI();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PLAYER COIN FLIP (for josh & hansen)
+// ══════════════════════════════════════════════════════════════
+let pendingCoinCard = null;
+
+function showPlayerCoinFlip(cardName) {
+    pendingCoinCard = cardName;
+    coinFlipped = false;
+    document.getElementById('coin-result-text').innerText = '';
+    document.getElementById('coin-continue-btn').style.display = 'none';
+    document.getElementById('coin-inner').style.transition = '';
+    document.getElementById('coin-inner').style.transform = '';
+    document.getElementById('coin-3d').style.cursor = 'pointer';
+
+    const modal = document.getElementById('coin-modal');
+    if (cardName === 'josh') {
+        modal.querySelector('h2').innerText = 'JOSH — FLIP THE COIN!';
+        modal.querySelector('.coin-instruction').innerText = 'Heads: +1 life. Tails: -1 life.';
+    } else {
+        modal.querySelector('h2').innerText = 'HANSEN — FLIP THE COIN!';
+        modal.querySelector('.coin-instruction').innerText = 'Heads: nothing. Tails: +1 immunity.';
+    }
+
+    // Override onclick to use card coin flip resolver
+    document.getElementById('coin-3d').onclick = () => flipPlayerCoin();
+    modal.classList.add('show');
+}
+
+function flipPlayerCoin() {
+    if (coinFlipped) return;
+    coinFlipped = true;
+    document.getElementById('coin-3d').style.cursor = 'default';
+    playClick();
+
+    const heads = Math.random() < 0.5;
+    const inner = document.getElementById('coin-inner');
+    const spins = 4 + Math.floor(Math.random() * 4);
+    const extra = heads ? 0 : 180;
+    inner.style.transition = 'transform 1.6s cubic-bezier(0.4,0,0.2,1)';
+    inner.style.transform = `rotateY(${spins * 360 + extra}deg)`;
+
+    setTimeout(() => {
+        const resEl = document.getElementById('coin-result-text');
+        const cardName = pendingCoinCard;
+
+        if (cardName === 'josh') {
+            if (heads) {
+                resEl.style.color = '#66ff99';
+                resEl.innerText = 'HEADS — +1 LIFE!';
+            } else {
+                resEl.style.color = '#ff2244';
+                resEl.innerText = 'TAILS — -1 LIFE!';
+            }
+        } else { // hansen
+            if (heads) {
+                resEl.style.color = '#aaccff';
+                resEl.innerText = 'HEADS — NO EFFECT.';
+            } else {
+                resEl.style.color = '#66ffdd';
+                resEl.innerText = 'TAILS — IMMUNITY GRANTED!';
+            }
+        }
+        document.getElementById('coin-continue-btn').style.display = 'block';
+        // Override continue button
+        document.getElementById('coin-continue-btn').onclick = () => resolvePlayerCoin(heads);
+    }, 1700);
+}
+
+function resolvePlayerCoin(heads) {
+    document.getElementById('coin-modal').classList.remove('show');
+    // Restore default onclick for coin flip
+    document.getElementById('coin-3d').onclick = () => flipCoin();
+    document.getElementById('coin-continue-btn').onclick = () => continueAfterCoin();
+
+    const cardName = pendingCoinCard;
+    pendingCoinCard = null;
+
+    if (cardName === 'josh') {
+        if (heads) {
+            // Josh HP gain is UNCAPPED (can exceed 5)
+            gs.player.hp++;
+            gs.player.joshedHp++;
+            log('Josh: HEADS — +1 life! (uncapped)', 'info');
+        } else {
+            // Josh HP loss is DIRECT — immunity does NOT protect against this
+            gs.player.hp = Math.max(0, gs.player.hp - 1);
+            log('Josh: TAILS — -1 life! (immunity does not block)', 'dmg');
+        }
+        renderHP();
+        if (checkDeath()) return;
+    } else { // hansen
+        if (!heads) {
+            gs.player.immunity = true;
+            log('Hansen: TAILS — You are immune to the next shot!', 'info');
+        } else {
+            log('Hansen: HEADS — No effect.', 'sys');
+        }
+    }
+
+    updateEffects();
+    gs.locked = false;
+    updateUI();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CHOICE MODAL (steal / lance)
+// ══════════════════════════════════════════════════════════════
+function showChoiceModal(cardType, cardIdx) {
+    const modal   = document.getElementById('choice-modal');
+    const grid    = document.getElementById('choice-grid');
+    const title   = document.getElementById('choice-title');
+    const sub     = document.getElementById('choice-subtitle');
+    const cancelB = document.getElementById('choice-cancel-btn');
+
+    grid.innerHTML = '';
+
+    if (cardType === 'lance') {
+        title.innerText = 'LANCE — REMOVE A CARD';
+        sub.innerText   = "Select a card from opponent's hand to remove";
+    } else {
+        title.innerText = 'DUPEE — STEAL A CARD';
+        sub.innerText   = "Select a card from opponent's hand to steal";
+    }
+
+    gs.ai.cards.forEach((c, i) => {
+        const el = document.createElement('div');
+        el.className = 'choice-card';
+        el.innerHTML = `
+            <img src="./assets/${c}.png" alt="${c}" onerror="this.style.display='none'">
+            <div class="choice-card-label">${CARD_NAMES[c] || c}</div>
+        `;
+        el.onclick = () => resolveChoice(cardType, cardIdx, i, c);
+        grid.appendChild(el);
+    });
+
+    cancelB.style.display = cardType === 'lance' ? 'block' : 'none';
+    modal.classList.add('show');
+}
+
+function resolveChoice(cardType, myCardIdx, opponentCardIdx, opponentCardName) {
+    document.getElementById('choice-modal').classList.remove('show');
+    gs.targeting = null;
+
+    consumeCard('player', myCardIdx);
+
+    if (cardType === 'lance') {
+        gs.ai.cards.splice(opponentCardIdx, 1);
+        log(`Lance: Removed opponent's ${CARD_NAMES[opponentCardName]}!`, 'player');
+    } else { // dupee1
+        gs.ai.cards.splice(opponentCardIdx, 1);
+        gs.player.cards.push(opponentCardName);
+        log(`Dupee: Stole opponent's ${CARD_NAMES[opponentCardName]}!`, 'player');
+    }
+
+    updateUI();
+}
+
+function cancelChoice() {
+    document.getElementById('choice-modal').classList.remove('show');
+    gs.targeting = null;
+    gs.pendingCardIdx = -1;
+    updateUI();
+}
+
+function cancelTargeting() {
+    gs.targeting = null;
+    gs.pendingCardIdx = -1;
+    document.getElementById('cancel-target-btn').style.display = 'none';
+    updateUI();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CARD EFFECTS (shared for player & AI, minus coin/choice cards)
+// ══════════════════════════════════════════════════════════════
+function applyCardEffect(name, who) {
+    const me  = gs[who];
+    const opp = gs[who === 'player' ? 'ai' : 'player'];
+
+    switch (name) {
+        case 'bubby': { // look at bottom card in pile
+            if (gs.chamber.length > 0) {
+                const bottom = gs.chamber[gs.chamber.length - 1];
+                if (who === 'player') {
+                    log(`Bubby: Bottom shot is ${bottom ? 'RED (live)' : 'GREY (blank)'}`, 'info');
+                } else {
+                    me.memory = { pos: 'bottom', val: bottom };
+                    log('Opponent peeks at the bottom card.', 'ai');
+                }
+            } else { log('Chamber empty.', 'sys'); }
+            break;
+        }
+        case 'badlands': {
+            // Curses the opponent's next shot — it gets inverted when they fire
+            // The opponent can counter it by using buchanan (which cancels the curse)
+            const oppKey = who === 'player' ? 'ai' : 'player';
+            if (oppKey === 'ai') {
+                gs.badlandsOnAi = true;
+                log('Badlands: Opponent\'s next shot is CURSED — will be inverted!', 'info');
+            } else {
+                gs.badlandsOnPlayer = true;
+                log('Badlands (AI): Your next shot is CURSED — will be inverted!', 'ai');
+            }
+            updateBadlandsBanner();
+            break;
+        }
+        case 'buchanan': {
+            // Counter badlands curse on self, OR invert the next shot normally
+            const myKey = who;
+            if (myKey === 'player' && gs.badlandsOnPlayer) {
+                gs.badlandsOnPlayer = false;
+                log('Buchanan: COUNTERED the Badlands curse on you!', 'info');
+                updateBadlandsBanner();
+            } else if (myKey === 'ai' && gs.badlandsOnAi) {
+                gs.badlandsOnAi = false;
+                log('Buchanan (AI): Countered the Badlands curse!', 'ai');
+                updateBadlandsBanner();
+            } else {
+                gs.inverted = true;
+                if (who === 'player') log('Buchanan: Next shot is inverted!', 'info');
+                else log('Opponent inverts the next shot.', 'ai');
+            }
+            break;
+        }
+        case 'dupee2': {
+            // Dupee2 heal caps at 5 — only Josh can exceed 5
+            me.hp = Math.min(5, me.hp + 1);
+            renderHP();
+            if (who === 'player') log('Dupee: +1 life! (capped at 5)', 'info');
+            else log('Opponent heals 1 life.', 'ai');
+            break;
+        }
+        case 'lee': { // look at top card
+            if (gs.chamber.length > 0) {
+                const top = gs.chamber[0];
+                if (who === 'player') {
+                    log(`Lee: Top shot is ${top ? 'RED (live)' : 'GREY (blank)'}`, 'info');
+                } else {
+                    me.memory = { pos: 'top', val: top };
+                    log('Opponent peeks at the top card.', 'ai');
+                }
+            } else { log('Chamber empty.', 'sys'); }
+            break;
+        }
+        case 'manzi': { // remove top shot
+            if (gs.chamber.length > 0) {
+                gs.chamber.shift();
+                renderChamber();
+                if (who === 'player') log('Manzi: Top shot removed!', 'info');
+                else log('Opponent removes the top shot.', 'ai');
+            }
+            break;
+        }
+        case 'michael': {
+            gs.doubleNext = true;
+            if (who === 'player') log('Michael: Next shot deals 2× damage!', 'info');
+            else log('Opponent primes double damage.', 'ai');
+            break;
+        }
+        case 'skeet': {
+            // opponent loses their next turn
+            const oppKey = who === 'player' ? 'ai' : 'player';
+            if (!gs[oppKey].effects.includes('skipped')) gs[oppKey].effects.push('skipped');
+            if (who === 'player') log('Skeet: Opponent loses their next turn!', 'info');
+            else log('Opponent uses Skeet — you lose a turn!', 'ai');
+            break;
+        }
+        case 'vincent': {
+            me.cards.push(randomCard(me.cards));
+            if (who === 'player') log('Vincent: Drew a new card!', 'info');
+            else log('Opponent draws a card.', 'ai');
+            break;
+        }
+    }
+
+    updateEffects();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CONSUME CARD
+// ══════════════════════════════════════════════════════════════
+function consumeCard(who, idx) {
+    playClick();
+    gs[who].cards.splice(idx, 1);
+    updateUI();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  AI LOGIC
+// ══════════════════════════════════════════════════════════════
+let aiCardUseCount = 0; // Track how many cards AI used in current turn
+
+function aiTurn() {
+    if (gs.turn !== 'ai' || gs.gameOver || gs.locked) return;
+    gs.locked = true;
+
+    const diff = gs.difficulty;
+    const hand = gs.ai.cards;
+
+    // Handle skipped turn
+    if (gs.ai.effects.includes('skipped')) {
+        gs.ai.effects = gs.ai.effects.filter(e => e !== 'skipped');
+        log('Opponent is stunned — loses their turn!', 'sys');
+        gs.turn   = 'player';
+        gs.passed = false;
+        gs.locked = false;
+        aiCardUseCount = 0; // reset
+        updateUI();
+        return;
+    }
+
+    // EASY: randomly forget memory sometimes
+    if (diff === 'easy' && Math.random() < 0.3) gs.ai.memory = null;
+
+    const delay = diff === 'ultra' ? 700 : (diff === 'hard' ? 900 : 1200);
+
+    setTimeout(() => {
+        // Safety: prevent infinite card usage loop - force shoot after 3 cards (ultra can use 4)
+        const maxCards = diff === 'ultra' ? 4 : 3;
+        if (aiCardUseCount >= maxCards) {
+            aiCardUseCount = 0;
+            aiShoot();
+            return;
+        }
+
+        // ── ULTRA AI: Perfect tactical play ──
+        if (diff === 'ultra') {
+            // Ultra-aggressive healing
+            if (gs.ai.hp <= 3 && hand.includes('dupee2')) { aiUseCard('dupee2'); return; }
+            if (gs.ai.hp <= 4 && hand.includes('josh')) { aiUseCoinCard('josh'); return; }
+            
+            // Perfect memory usage
+            if (gs.ai.memory) {
+                const m = gs.ai.memory;
+                if (m.pos === 'top') {
+                    if (m.val) {
+                        // Live round on top - set up lethal
+                        if (gs.player.hp === 1) {
+                            aiShoot(); // Instant win
+                        } else if (hand.includes('michael') && !gs.doubleNext) {
+                            aiUseCard('michael'); // Double damage
+                        } else {
+                            aiShoot();
+                        }
+                        gs.ai.memory = null;
+                        return;
+                    } else {
+                        // Blank on top - eject it
+                        if (hand.includes('manzi')) {
+                            aiUseCard('manzi');
+                            gs.ai.memory = null;
+                            return;
+                        }
+                    }
+                }
+            }
+            
+            // Perfect Lee usage - always peek
+            if (hand.includes('lee') && gs.chamber.length > 0) { aiUseCard('lee'); return; }
+            
+            // Lethal detection
+            if (gs.player.hp === 1 && !gs.doubleNext && hand.includes('michael')) { 
+                aiUseCard('michael'); return; 
+            }
+            if (gs.player.hp <= 2 && gs.doubleNext && gs.chamber.some(s => s)) {
+                aiShoot(); return; // Go for kill
+            }
+            
+            // Counter player's badlands
+            if (gs.badlandsOnAi && hand.includes('buchanan')) { aiUseCard('buchanan'); return; }
+            
+            // Apply badlands to player
+            if (!gs.badlandsOnPlayer && hand.includes('badlands')) { aiUseCard('badlands'); return; }
+            
+            // Disable player resources
+            if (gs.player.cards.length > 0) {
+                if (hand.includes('lance')) { aiUseLance(); return; }
+                if (hand.includes('dupee1')) { aiUseDupee1(); return; }
+            }
+            
+            // Stun player strategically
+            if (hand.includes('skeet') && gs.chamber.filter(s => s).length >= 2) { 
+                aiUseCard('skeet'); return; 
+            }
+            
+            // Hansen for immunity when low HP
+            if (gs.ai.hp <= 2 && hand.includes('hansen')) { aiUseCoinCard('hansen'); return; }
+            
+            // Eject blanks when we have good info
+            if (hand.includes('manzi') && gs.chamber.length > 1 && Math.random() < 0.6) {
+                aiUseCard('manzi'); return;
+            }
+            
+            // Draw more cards
+            if (hand.length <= 2 && hand.includes('vincent')) { aiUseCard('vincent'); return; }
+            
+            // Buchanan to invert when we know patterns
+            if (hand.includes('buchanan') && gs.chamber.length > 0 && Math.random() < 0.4) {
+                aiUseCard('buchanan'); return;
+            }
+            
+            aiShoot();
+            return;
+        }
+
+        // ── Healing logic ──
+        if (gs.ai.hp <= 2 && hand.includes('dupee2')) {
+            aiUseCard('dupee2'); return;
+        }
+        if (gs.ai.hp <= 3 && hand.includes('josh') && diff !== 'easy') {
+            aiUseCoinCard('josh'); return;
+        }
+
+        // ── Use memory ──
+        if (gs.ai.memory) {
+            const m = gs.ai.memory;
+            gs.ai.memory = null;
+            if (m.pos === 'top') {
+                if (m.val) { // top is live → shoot
+                    aiShoot();
+                } else { // top is blank → safe to pass or skip
+                    if (hand.includes('manzi')) { aiUseCard('manzi'); return; }
+                    aiPassOrShoot();
+                }
+            } else { // bottom — less immediately actionable
+                aiPickBestCard() || aiShoot();
+            }
+            return;
+        }
+
+        // ── Strategic card usage (hard) ──
+        if (diff === 'hard') {
+            if (gs.player.hp === 1 && !gs.doubleNext && hand.includes('michael')) { aiUseCard('michael'); return; }
+            if (hand.includes('lee')) { aiUseCard('lee'); return; }
+            // Counter badlands curse on self with buchanan
+            if (gs.badlandsOnAi && hand.includes('buchanan')) { aiUseCard('buchanan'); return; }
+            // Curse the player with badlands
+            if (!gs.badlandsOnPlayer && hand.includes('badlands')) { aiUseCard('badlands'); return; }
+            if (gs.player.cards.length > 0 && hand.includes('lance')) { aiUseLance(); return; }
+            if (gs.player.cards.length > 0 && hand.includes('dupee1')) { aiUseDupee1(); return; }
+        }
+
+        // ── Medium: sometimes use items ──
+        if (diff === 'medium' && hand.length > 0 && Math.random() < 0.45) {
+            if (aiPickBestCard()) return;
+        }
+        // ── Easy: random item use ──
+        if (diff === 'easy' && hand.length > 0 && Math.random() < 0.25) {
+            const safe = hand.filter(c => !['lance','dupee1','josh','hansen'].includes(c));
+            if (safe.length > 0) {
+                const c = safe[Math.floor(Math.random() * safe.length)];
+                aiUseCard(c); return;
+            }
+        }
+
+        aiShoot();
+    }, delay);
+}
+
+function aiPickBestCard() {
+    const hand = gs.ai.cards;
+    // Counter own badlands curse first
+    if (gs.badlandsOnAi && hand.includes('buchanan')) { aiUseCard('buchanan'); return true; }
+    // Priority: badlands(curse), dupee2(heal), lee(peek), manzi(eject), michael(double), buchanan(invert), skeet(stun), vincent(draw)
+    const prio = ['badlands','dupee2','lee','manzi','michael','buchanan','skeet','vincent'];
+    for (const c of prio) {
+        if (hand.includes(c)) { aiUseCard(c); return true; }
+    }
+    return false;
+}
+
+function aiPassOrShoot() {
+    if (!gs.passed) {
+        doPass('ai');
+    } else {
+        aiShoot();
+    }
+}
+
+function aiShoot() {
+    log('Opponent shoots.', 'ai');
+    aiCardUseCount = 0; // reset counter
+    gs.locked = false; // resolveShot re-locks
+    resolveShot('ai', 'player');
+}
+
+function aiUseCard(name) {
+    const idx = gs.ai.cards.indexOf(name);
+    if (idx === -1) { aiShoot(); return; }
+    consumeCard('ai', idx);
+    log(`Opponent uses ${CARD_NAMES[name]}.`, 'ai');
+    applyCardEffect(name, 'ai');
+    updateUI();
+    gs.locked = false;
+    aiCardUseCount++; // increment counter
+    setTimeout(aiTurn, 1200);
+}
+
+function aiUseCoinCard(name) {
+    // AI just auto-resolves coin cards with random result
+    const idx = gs.ai.cards.indexOf(name);
+    if (idx === -1) { aiShoot(); return; }
+    consumeCard('ai', idx);
+    log(`Opponent uses ${CARD_NAMES[name]}.`, 'ai');
+    const heads = Math.random() < 0.5;
+    if (name === 'josh') {
+        if (heads) {
+            // Josh: uncapped HP gain
+            gs.ai.hp++;
+            gs.ai.joshedHp++;
+            log('Josh (AI): Heads — +1 life (uncapped).', 'ai');
+        } else {
+            // Josh: direct HP loss, immunity does NOT block
+            gs.ai.hp = Math.max(0, gs.ai.hp - 1);
+            log('Josh (AI): Tails — -1 life (immunity does not block).', 'ai');
+        }
+        renderHP();
+        if (checkDeath()) return;
+    } else { // hansen
+        if (!heads) {
+            gs.ai.immunity = true;
+            log('Hansen (AI): Tails — immune to next shot.', 'ai');
+        } else {
+            log('Hansen (AI): Heads — no effect.', 'ai');
+        }
+    }
+    updateEffects();
+    gs.locked = false;
+    aiCardUseCount++; // increment counter
+    setTimeout(aiTurn, 1200);
+}
+
+function aiUseLance() {
+    const idx = gs.ai.cards.indexOf('lance');
+    if (idx === -1 || gs.player.cards.length === 0) { aiShoot(); return; }
+    consumeCard('ai', idx);
+    // Hard AI picks priority target
+    const priority = ['dupee2','hansen','michael','josh'];
+    let targetIdx = gs.player.cards.findIndex(c => priority.includes(c));
+    if (targetIdx === -1) targetIdx = Math.floor(Math.random() * gs.player.cards.length);
+    const removed = gs.player.cards.splice(targetIdx, 1)[0];
+    log(`Lance (AI): Removed your ${CARD_NAMES[removed]}!`, 'ai');
+    updateUI();
+    gs.locked = false;
+    aiCardUseCount++; // increment counter
+    setTimeout(aiTurn, 1200);
+}
+
+function aiUseDupee1() {
+    const idx = gs.ai.cards.indexOf('dupee1');
+    if (idx === -1 || gs.player.cards.length === 0) { aiShoot(); return; }
+    consumeCard('ai', idx);
+    // Steal best player card
+    const priority = ['dupee2','michael','hansen','lee'];
+    let stealIdx = gs.player.cards.findIndex(c => priority.includes(c));
+    if (stealIdx === -1) stealIdx = Math.floor(Math.random() * gs.player.cards.length);
+    const stolen = gs.player.cards.splice(stealIdx, 1)[0];
+    gs.ai.cards.push(stolen);
+    log(`Dupee (AI): Stole your ${CARD_NAMES[stolen]}!`, 'ai');
+    updateUI();
+    gs.locked = false;
+    aiCardUseCount++; // increment counter
+    setTimeout(aiTurn, 1200);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  DEATH CHECK
+// ══════════════════════════════════════════════════════════════
+function checkDeath() {
+    if (gs.player.hp <= 0) { endGame(false); return true; }
+    if (gs.ai.hp <= 0)     { endGame(true);  return true; }
+    return false;
+}
+
+function endGame(playerWon) {
+    gs.gameOver = true;
+    gs.locked   = true;
+
+    let rankChangeText = '';
+    let rankChangeColor = '#aaa';
+
+    // Handle leaderboard match (vs top 20)
+    if (currentOpponent) {
+        updatePlayerRating(playerWon);
+        rankChangeText = playerWon ? 
+            `DEFEATED ${currentOpponent.username}!` : 
+            `LOST TO ${currentOpponent.username}`;
+        rankChangeColor = playerWon ? '#44ff88' : '#ff4444';
+        currentOpponent = null; // Reset opponent
+    } else if (isRankedMatch) {
+        const oldTier = ranked.tier;
+        const oldPts  = ranked.pts;
+        const currentRank = getRankData();
+        const WIN_PTS = currentRank.winPts;
+        const LOSE_PTS = currentRank.losePts;
+
+        if (playerWon) {
+            ranked.pts += WIN_PTS;
+            if (ranked.tier < RANKS.length - 1 && ranked.pts >= PTS_PER_TIER) {
+                ranked.pts -= PTS_PER_TIER;
+                ranked.tier++;
+                rankChangeText = `+${WIN_PTS} PTS  ▲ PROMOTED TO ${RANKS[ranked.tier].name}!`;
+                rankChangeColor = RANKS[ranked.tier].color;
+            } else if (ranked.tier >= RANKS.length - 1) {
+                ranked.pts = PTS_PER_TIER; // cap
+                rankChangeText = `+${WIN_PTS} PTS  — MAX RANK`;
+                rankChangeColor = RANKS[ranked.tier].color;
+            } else {
+                rankChangeText = `+${WIN_PTS} PTS`;
+                rankChangeColor = '#44ff88';
+            }
+        } else {
+            ranked.pts -= LOSE_PTS;
+            // Can't drop below 0 points, but no demotion
+            ranked.pts = Math.max(0, ranked.pts);
+            rankChangeText = `-${LOSE_PTS} PTS`;
+            rankChangeColor = '#ff4444';
+        }
+        saveRanked();
+        updateRankDisplays();
+    } else {
+        rankChangeText = playerWon ? 'Practice Win' : 'Practice Loss';
+        rankChangeColor = playerWon ? '#44ff88' : '#ff4444';
+    }
+
+    // Clear game state since match is over
+    clearGameState();
+
+    const msg = playerWon ? 'VICTORY' : 'YOU DIED';
+    document.getElementById('end-title').innerText = msg;
+    document.getElementById('end-title').style.color = playerWon ? '#44ff88' : '#ff2244';
+
+    const rcb = document.getElementById('rank-change-box');
+    rcb.innerText = rankChangeText;
+    rcb.style.color = rankChangeColor;
+
+    document.getElementById('overlay').style.display = 'flex';
+    document.getElementById('start-menu').style.display = 'none';
+    document.getElementById('game-over-menu').style.display = 'block';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UI RENDERING
+// ══════════════════════════════════════════════════════════════
+function updateUI() {
+    document.getElementById('player-zone').classList.toggle('active-turn', gs.turn === 'player');
+    document.getElementById('ai-zone').classList.toggle('active-turn', gs.turn === 'ai');
+
+    const myTurn   = gs.turn === 'player' && !gs.locked;
+    const canPass  = myTurn && !gs.passed;
+    document.getElementById('fire-btn').disabled = !myTurn;
+    document.getElementById('pass-btn').disabled = !canPass;
+    document.getElementById('cancel-target-btn').style.display = gs.targeting === 'lance' ? 'block' : 'none';
+
+    renderHand('player');
+    renderHand('ai');
+    updateStatus(gs.turn === 'player' && !gs.locked ? 'Your turn' : (gs.turn === 'ai' ? "Opponent's turn" : '...'));
+    renderChamber();
+}
+
+function renderHand(who) {
+    const cont = document.getElementById(`${who}-hand`);
+    cont.innerHTML = '';
+
+    gs[who].cards.forEach((name, i) => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        if (who === 'ai') el.classList.add('ai-card');
+
+        // Image — full display, no cropping
+        const img = document.createElement('img');
+        img.src = `./assets/${name}.png`;
+        img.alt = name;
+        img.onerror = () => { img.style.background = '#0d1e30'; };
+        el.appendChild(img);
+
+        // Label below image
+        const lbl = document.createElement('div');
+        lbl.className = 'card-label';
+        lbl.innerText = CARD_NAMES[name] || name;
+        el.appendChild(lbl);
+
+        if (who === 'player') {
+            const canUse = gs.turn === 'player' && !gs.locked && !gs.targeting;
+            el.classList.toggle('disabled', !canUse);
+            if (canUse) {
+                el.onmouseenter = () => playHover();
+                el.onclick = () => useCard(name, i);
+            }
+        } else {
+            el.classList.add('disabled');
+        }
+
+        cont.appendChild(el);
+    });
+}
+
+function renderHP() {
+    renderHPBar('player');
+    renderHPBar('ai');
+}
+function renderHPBar(who) {
+    const bar = document.getElementById(`${who}-hp-bar`);
+    bar.innerHTML = '';
+    const max = Math.max(5, gs[who].hp);
+    for (let i = 0; i < max; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'hp-pip ' + (i < gs[who].hp ? 'alive' : 'dead');
+        bar.appendChild(pip);
+    }
+}
+
+function renderChamber() {
+    const row = document.getElementById('chamber-row');
+    const shots = document.getElementById('shots-left-val');
+    row.innerHTML = '';
+    const total = gs.chamber.length;
+    shots.innerText = total;
+    gs.chamber.forEach((s, i) => {
+        const slot = document.createElement('div');
+        slot.className = 'chamber-slot unknown';
+        slot.innerText = '?';
+        row.appendChild(slot);
+    });
+}
+
+function renderRoundInfo() {
+    document.getElementById('round-num').innerText = gs.roundNum;
+}
+
+function updateEffects() {
+    const area = document.getElementById('effects-area');
+    area.innerHTML = '';
+    const addEffect = (who, icon, text) => {
+        const el = document.createElement('div');
+        el.className = `effect-pill ${who}`;
+        el.innerHTML = `<span class="ep-icon">${icon}</span><span>${text}</span>`;
+        area.appendChild(el);
+    };
+    if (gs.doubleNext) addEffect('player', '⚡', '2× Damage (next shot)');
+    if (gs.inverted)   addEffect('player', '🔄', 'Shot Inverted');
+    if (gs.player.immunity) addEffect('player', '🛡️', 'You: Immune');
+    if (gs.ai.immunity)     addEffect('ai',     '🛡️', 'Opp: Immune');
+    if (gs.player.effects.includes('skipped')) addEffect('player', '💤', 'You: Stunned');
+    if (gs.ai.effects.includes('skipped'))     addEffect('ai',     '💤', 'Opp: Stunned');
+    if (gs.badlandsOnAi)     addEffect('ai',     '🌵', 'Opp: CURSED SHOT');
+    if (gs.badlandsOnPlayer) addEffect('player', '🌵', 'You: CURSED SHOT');
+}
+
+function updateStatus(msg) {
+    document.getElementById('status-msg').innerText = msg;
+}
+
+function flashOverlay(type) {
+    const el = document.getElementById('flash-overlay');
+    el.className = '';
+    void el.offsetWidth;
+    el.className = type === 'red' ? 'flash-red' : 'flash-blank';
+}
+
+function showHitIndicator(isLive, damage, victim) {
+    const ind  = document.getElementById('hit-indicator');
+    const lbl  = document.getElementById('hit-label');
+    const dmg  = document.getElementById('hit-dmg');
+    const icon = document.getElementById('hit-icon');
+
+    ind.className = '';
+    void ind.offsetWidth;
+
+    if (isLive && damage === 0) {
+        // Immunity / blocked
+        icon.innerText = '🛡️';
+        lbl.innerText  = 'BLOCKED!';
+        lbl.style.textShadow = '0 0 10px #44aaff, 0 0 30px #2266ff, 2px 2px 0 #002266';
+        lbl.style.color = '#88ccff';
+        dmg.innerText  = 'IMMUNITY SHIELD';
+        dmg.style.color = '#66aaff';
+        ind.className  = 'show-hit';
+    } else if (isLive) {
+        icon.innerText = damage >= 2 ? '💥' : '🔴';
+        lbl.style.textShadow = '0 0 10px #ff2200, 0 0 30px #ff4400, 0 0 60px rgba(255,80,0,0.6), 3px 3px 0 #660000';
+        lbl.style.color = '#fff';
+        lbl.innerText  = victim === 'player' ? 'YOU TOOK A HIT!' : 'OPPONENT HIT!';
+        dmg.style.color = '#ffaa00';
+        dmg.innerText  = damage >= 2 ? `−${damage} HP  ×2 DAMAGE` : `−${damage} HP`;
+        ind.className  = 'show-hit';
+    } else {
+        icon.innerText = '💨';
+        lbl.innerText  = 'BLANK';
+        lbl.style.textShadow = '0 0 10px rgba(100,180,255,0.8), 2px 2px 0 #002244';
+        lbl.style.color = '#99ccff';
+        dmg.innerText  = '';
+        ind.className  = 'show-blank';
+    }
+}
+
+function updateBadlandsBanner() {
+    const banner = document.getElementById('badlands-banner');
+    if (!banner) return;
+
+    if (gs && (gs.badlandsOnAi || gs.badlandsOnPlayer)) {
+        banner.classList.add('active');
+        const who = gs.badlandsOnAi ? 'OPPONENT' : 'YOU';
+        const color = gs.badlandsOnAi ? '#ff8833' : '#ff2244';
+        document.getElementById('badlands-target').innerText = who;
+        document.getElementById('badlands-target').style.color = color;
+        banner.style.borderColor = color;
+        banner.style.boxShadow = `0 0 18px ${color}44, inset 0 0 10px ${color}11`;
+    } else {
+        banner.classList.remove('active');
+    }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LOG
+// ══════════════════════════════════════════════════════════════
+function log(msg, type = 'sys') {
+    const feed = document.getElementById('log-feed');
+    const div = document.createElement('div');
+    div.className = `log-entry log-${type}`;
+    div.innerText = msg;
+    feed.prepend(div);
+    // Keep log trimmed
+    while (feed.children.length > 80) feed.removeChild(feed.lastChild);
+}
+
+// ── INIT ──
+updateRankDisplays();
+
+// Initialize profile and leaderboard
+if (!userProfile) {
+    // First time user - show profile creation
+    document.getElementById('profile-modal').classList.add('show');
+} else {
+    updateProfileDisplay();
+    initializeLeaderboard();
+}
+
+// Fluctuate leaderboard daily
+const lastFluctuation = localStorage.getItem('last_leaderboard_fluctuation');
+const today = new Date().toDateString();
+if (lastFluctuation !== today) {
+    fluctuateLeaderboard();
+    localStorage.setItem('last_leaderboard_fluctuation', today);
+}
+</script>
+</body>
+</html>
